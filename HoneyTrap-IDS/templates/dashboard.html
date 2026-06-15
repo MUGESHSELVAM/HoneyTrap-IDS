@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - HoneyTrap IDS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">🍯 HoneyTrap IDS</div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/dashboard" class="active">Dashboard</a></li>
+                <li><a href="/logs">Logs</a></li>
+                <li><a href="/real-admin-login" class="admin-link">Admin Panel</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-section">
+            <h1>📊 Dashboard</h1>
+            
+            <div class="stats-grid">
+                <div class="stat-card alert-card">
+                    <div class="stat-number">{{ total_alerts }}</div>
+                    <div class="stat-label">🚨 Total Alerts</div>
+                    <div class="stat-description">Security events detected</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_events }}</div>
+                    <div class="stat-label">📝 Total Events</div>
+                    <div class="stat-description">Logged activities</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{% if total_events > 0 %}{{ (total_alerts / total_events * 100) | round(1) }}%{% else %}0%{% endif %}</div>
+                    <div class="stat-label">⚠️ Alert Rate</div>
+                    <div class="stat-description">Suspicious activity ratio</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="system-status">🟢 ACTIVE</div>
+                    <div class="stat-label">🔍 System Status</div>
+                    <div class="stat-description">Monitoring enabled</div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="dashboard-panel">
+                    <h2>📋 Recent Logs</h2>
+                    <div class="logs-table-container">
+                        {% if recent_logs %}
+                            <table class="logs-table">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Event Type</th>
+                                        <th>Description</th>
+                                        <th>IP Address</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for log in recent_logs | reverse %}
+                                    <tr class="{% if log.event_type == 'ALERT' %}alert-row{% endif %}">
+                                        <td class="timestamp">{{ log.timestamp }}</td>
+                                        <td class="event-type">
+                                            {% if log.event_type == 'ALERT' %}
+                                                <span class="badge-danger">{{ log.event_type }}</span>
+                                            {% elif 'TRAP' in log.event_type %}
+                                                <span class="badge-warning">{{ log.event_type }}</span>
+                                            {% else %}
+                                                <span class="badge-info">{{ log.event_type }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="description">{{ log.description }}</td>
+                                        <td class="ip"><code>{{ log.ip }}</code></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <p class="no-data">No logs available yet</p>
+                        {% endif %}
+                    </div>
+                    <div class="panel-footer">
+                        <a href="/logs" class="btn btn-secondary">View All Logs</a>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+                    <h2>🍯 Active Honeypot Endpoints</h2>
+                    <div class="honeypot-info">
+                        <div class="honeypot-item">
+                            <div class="honeypot-url">/admin-panel</div>
+                            <p class="honeypot-desc">Fake admin login page - captures credential theft attempts</p>
+                        </div>
+                        <div class="honeypot-item">
+                            <div class="honeypot-url">/backup/passwords.txt</div>
+                            <p class="honeypot-desc">Fake password file - detects unauthorized file access</p>
+                        </div>
+                        <div class="honeypot-item">
+                            <div class="honeypot-url">/api/secure-data</div>
+                            <p class="honeypot-desc">Fake API endpoint - identifies API exploitation attempts</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-panel">
+                <h2>⚙️ System Information</h2>
+                <div class="system-info">
+                    <div class="info-item">
+                        <strong>Status:</strong> <span class="status-active">🟢 Online</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Monitoring:</strong> <span>Active IDS Running</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Rate Limit:</strong> <span>5 requests/minute per IP</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Logging:</strong> <span>JSON + Text File Storage</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 HoneyTrap IDS | Advanced Intrusion Detection System</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // Auto-refresh dashboard every 30 seconds
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

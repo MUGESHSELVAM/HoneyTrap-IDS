@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - HoneyTrap IDS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">🍯 HoneyTrap IDS</div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/logs">Logs</a></li>
+                <li><a href="/real-admin-login" class="admin-link active">Admin Panel</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% if error is not none %}
+        <!-- Login Form (Error State) -->
+        <div class="admin-section">
+            <div class="login-container" style="margin-top: 3rem;">
+                <div class="login-box">
+                    <div class="login-header">
+                        <h2>🔐 Admin Panel Login</h2>
+                        <p class="login-subtitle">Authorized Personnel Only</p>
+                    </div>
+
+                    <div class="alert alert-error">
+                        <strong>⚠️ Authentication Failed:</strong><br>{{ error }}
+                    </div>
+
+                    <form action="/real-admin-login" method="POST" class="login-form">
+                        <div class="form-group">
+                            <label for="password">Administrator Password</label>
+                            <input type="password" id="password" name="password" required placeholder="Enter admin password" autofocus autocomplete="off">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary login-btn">Sign In</button>
+                    </form>
+
+                    <div class="login-footer">
+                        <p>Access restricted to authorized administrators only.</p>
+                        <p class="warning-text">🔒 Failed login attempts are logged and monitored</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% elif logs is defined %}
+        <!-- Admin Panel (Authenticated) -->
+        <div class="admin-section">
+            <div class="admin-header">
+                <h1>🔐 Admin Control Panel</h1>
+                <div class="admin-actions">
+                    <a href="/logout" class="btn btn-secondary">Logout</a>
+                </div>
+            </div>
+
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_alerts }}</div>
+                    <div class="stat-label">🚨 Total Alerts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_events }}</div>
+                    <div class="stat-label">📝 Total Events</div>
+                </div>
+            </div>
+
+            <div class="admin-controls">
+                <div class="control-section">
+                    <h2>⚙️ Administrative Actions</h2>
+                    <div class="button-group">
+                        <button class="btn btn-warning" onclick="clearLogs();">
+                            🗑️ Clear All Logs
+                        </button>
+                        <a href="/api/export-csv" class="btn btn-success">
+                            📥 Export as CSV
+                        </a>
+                        <a href="/api/logs" class="btn btn-info">
+                            📊 View JSON
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-logs">
+                <h2>📋 Complete Log Records</h2>
+                <div class="logs-table-container">
+                    {% if logs %}
+                        <table class="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Event Type</th>
+                                    <th>Description</th>
+                                    <th>IP Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs | reverse %}
+                                <tr class="{% if log.event_type == 'ALERT' %}alert-row{% endif %}">
+                                    <td class="timestamp">{{ log.timestamp }}</td>
+                                    <td class="event-type">
+                                        {% if log.event_type == 'ALERT' %}
+                                            <span class="badge-danger">{{ log.event_type }}</span>
+                                        {% elif 'TRAP' in log.event_type %}
+                                            <span class="badge-warning">{{ log.event_type }}</span>
+                                        {% elif 'LOGIN' in log.event_type %}
+                                            <span class="badge-warning">{{ log.event_type }}</span>
+                                        {% else %}
+                                            <span class="badge-info">{{ log.event_type }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="description">{{ log.description }}</td>
+                                    <td class="ip"><code>{{ log.ip }}</code></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p class="no-data">No logs available</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="admin-info">
+                <h2>ℹ️ System Information</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>Total Logged Events:</strong> {{ total_events }}
+                    </div>
+                    <div class="info-item">
+                        <strong>Security Alerts:</strong> {{ total_alerts }}
+                    </div>
+                    <div class="info-item">
+                        <strong>Alert Severity:</strong> 
+                        {% if total_alerts > 10 %}
+                            <span class="severity-critical">🔴 CRITICAL</span>
+                        {% elif total_alerts > 5 %}
+                            <span class="severity-high">🟠 HIGH</span>
+                        {% elif total_alerts > 0 %}
+                            <span class="severity-medium">🟡 MEDIUM</span>
+                        {% else %}
+                            <span class="severity-low">🟢 LOW</span>
+                        {% endif %}
+                    </div>
+                    <div class="info-item">
+                        <strong>Logging System:</strong> Active (JSON + Text)
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Login Form (Initial State) -->
+        <div class="admin-section">
+            <div class="login-container" style="margin-top: 3rem;">
+                <div class="login-box">
+                    <div class="login-header">
+                        <h2>🔐 Admin Panel Login</h2>
+                        <p class="login-subtitle">Authorized Personnel Only</p>
+                    </div>
+
+                    <form action="/real-admin-login" method="POST" class="login-form">
+                        <div class="form-group">
+                            <label for="password">Administrator Password</label>
+                            <input type="password" id="password" name="password" required placeholder="Enter admin password" autofocus autocomplete="off">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary login-btn">Sign In</button>
+                    </form>
+
+                    <div class="login-footer">
+                        <p>Access restricted to authorized administrators only.</p>
+                        <p class="warning-text">🔒 Failed login attempts are logged and monitored</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 HoneyTrap IDS | Intrusion Detection System</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        function clearLogs() {
+            if (confirm('Are you sure you want to clear all logs? This action cannot be undone.')) {
+                fetch('/api/clear-logs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => response.json())
+                  .then(data => {
+                      if (data.status === 'success') {
+                          alert('Logs cleared successfully');
+                          location.reload();
+                      }
+                  });
+            }
+        }
+    </script>
+</body>
+</html>
