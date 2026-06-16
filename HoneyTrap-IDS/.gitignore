@@ -42,3 +42,11 @@ instance/
 
 # Logs (keep track, don't commit large ones)
 *.log
+*.csv
+
+# Backups
+*.bak
+*.backup
+backup/
+backups/
+*~

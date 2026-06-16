@@ -22,6 +22,16 @@ HoneyTrap-IDS/alerts.log
 cookies.txt
 HoneyTrap-IDS/cookies.txt
 
+# Backups and exports
+*.csv
+*.bak
+*.backup
+*.old
+*~
+backup/
+backups/
+*.zip
+
 # Editor/project files
 .vscode/
 .idea/
