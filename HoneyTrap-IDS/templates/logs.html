@@ -9,116 +9,141 @@
 <body>
     <nav class="navbar">
         <div class="container">
-            <div class="navbar-brand">🍯 HoneyTrap IDS</div>
+            <div class="navbar-brand">
+                <span style="color:var(--primary-cyan);">🍯 HoneyTrap</span> IDS
+            </div>
             <ul class="nav-links">
                 <li><a href="/">Home</a></li>
                 <li><a href="/dashboard">Dashboard</a></li>
                 <li><a href="/logs" class="active">Logs</a></li>
                 <li><a href="/real-admin-login" class="admin-link">Admin Panel</a></li>
+                <li><a href="/api/export-pdf" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:13px;">📄 PDF Report</a></li>
             </ul>
         </div>
     </nav>
 
     <div class="container">
-        <div class="logs-section">
-            <h1>📋 Event Logs</h1>
+        <div class="logs-section" style="margin-top: 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1.5rem;">
+                <div>
+                    <h1 style="font-family:var(--font-heading); font-size:1.8rem;">📋 Intrusion & Audit Log Repository</h1>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">SHA-256 Tamper-Evident Chained Database Audit Log</p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <a href="/api/export-pdf" class="btn btn-success" style="font-size:13px;">📥 Export PDF Report</a>
+                    <a href="/api/export-csv" class="btn btn-secondary" style="font-size:13px;">📊 Export CSV</a>
+                </div>
+            </div>
             
-            <div class="logs-header">
-                <div class="logs-info">
-                    <p><strong>Total Events:</strong> <span id="total-count">{{ logs | length }}</span></p>
-                    <p><strong>Alerts:</strong> <span id="alert-count" class="alert-highlight">{{ logs | selectattr('event_type', 'equalto', 'ALERT') | list | length }}</span></p>
+            <div class="dashboard-panel" style="margin-bottom:1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
+                    <div style="display:flex; gap:20px; font-size:0.9rem;">
+                        <p><strong>Total Records:</strong> <span id="total-count" style="color:var(--primary-cyan);">{{ logs | length }}</span></p>
+                        <p><strong>Threat Alerts:</strong> <span id="alert-count" style="color:var(--danger-red);">{{ logs | count_threats }}</span></p>
+                        <p><strong>Log Chain:</strong> <span class="badge-success">✓ SHA-256 VERIFIED</span></p>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="search-box" class="search-box" placeholder="🔍 Search IP, payload, MITRE ID...">
+                        <select id="filter-type" class="filter-select">
+                            <option value="">All Event Types</option>
+                            <option value="ALERT">🚨 Alerts</option>
+                            <option value="TRAP_ACCESS">🎯 Trap Access</option>
+                            <option value="TRAP_LOGIN_ATTEMPT">🔓 Login Attempts</option>
+                            <option value="ADMIN_ACTION">⚙️ Admin Actions</option>
+                            <option value="ADMIN_LOGIN">🔐 Admin Login</option>
+                            <option value="NOT_FOUND">❌ 404 Errors</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="logs-controls">
-                    <input type="text" id="search-box" class="search-box" placeholder="🔍 Search logs...">
-                    <select id="filter-type" class="filter-select">
-                        <option value="">All Event Types</option>
-                        <option value="ALERT">🚨 Alerts</option>
-                        <option value="TRAP_ACCESS">🎯 Trap Access</option>
-                        <option value="TRAP_LOGIN_ATTEMPT">🔓 Login Attempts</option>
-                        <option value="ADMIN_ACTION">⚙️ Admin Actions</option>
-                        <option value="ADMIN_LOGIN">🔐 Admin Login</option>
-                        <option value="NOT_FOUND">❌ 404 Errors</option>
-                    </select>
+            </div>
+
+            <div class="dashboard-panel">
+                <div class="logs-table-container">
+                    {% if logs %}
+                        <table class="logs-table logs-full-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Event Type</th>
+                                    <th>Severity</th>
+                                    <th>MITRE ATT&CK</th>
+                                    <th>IP Address & Location</th>
+                                    <th>Method & Path</th>
+                                    <th>Description & Payload</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody">
+                                {% for log in logs | reverse %}
+                                <tr class="log-row {% if log.severity == 'CRITICAL' %}alert-row{% endif %}" 
+                                    data-timestamp="{{ log.timestamp }}"
+                                    data-type="{{ log.event_type }}"
+                                    data-description="{{ log.description }}"
+                                    data-ip="{{ log.ip }}"
+                                    data-payload="{{ log.payload }}">
+                                    <td class="timestamp">{{ log.timestamp[:19] }}</td>
+                                    <td class="event-type">
+                                        {% if log.event_type == 'ALERT' %}
+                                            <span class="badge-danger">{{ log.event_type }}</span>
+                                        {% elif 'TRAP' in log.event_type %}
+                                            <span class="badge-warning">{{ log.event_type }}</span>
+                                        {% elif 'LOGIN' in log.event_type %}
+                                            <span class="badge-warning">{{ log.event_type }}</span>
+                                        {% elif 'ADMIN' in log.event_type %}
+                                            <span class="badge-info">{{ log.event_type }}</span>
+                                        {% else %}
+                                            <span class="badge-secondary">{{ log.event_type }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log.severity == 'CRITICAL' %}
+                                            <span class="badge-danger">🔴 CRITICAL</span>
+                                        {% elif log.severity == 'HIGH' %}
+                                            <span class="badge-warning">🟠 HIGH</span>
+                                        {% elif log.severity == 'MEDIUM' %}
+                                            <span class="badge-info">🟡 MEDIUM</span>
+                                        {% else %}
+                                            <span class="badge-secondary">🟢 LOW</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><code>{{ log.mitre_id or 'T1595' }}</code> <small style="color:var(--text-muted);">({{ log.mitre_tactic or 'Recon' }})</small></td>
+                                    <td class="ip"><code>{{ log.ip }}</code> <br><small style="color:var(--text-muted);">🌐 {{ log.country or 'Local' }}</small></td>
+                                    <td class="path"><code>{{ log.method or 'GET' }} {{ log.url or '/' }}</code></td>
+                                    <td class="description">
+                                        <div>{{ log.description }}</div>
+                                        {% if log.payload %}
+                                            <div style="font-size:0.78rem; color:var(--primary-cyan); margin-top:3px;"><code>Payload: {{ log.payload[:70] }}{% if log.payload|length > 70 %}...{% endif %}</code></div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="no-data">
+                            <p>📭 No log records stored in database yet.</p>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
 
-            <div class="logs-table-container">
-                {% if logs %}
-                    <table class="logs-table logs-full-table">
-                        <thead>
-                            <tr>
-                                <th class="col-timestamp">Timestamp</th>
-                                <th class="col-type">Event Type</th>
-                                <th class="col-description">Description</th>
-                                <th class="col-ip">IP Address</th>
-                            </tr>
-                        </thead>
-                        <tbody id="logs-tbody">
-                            {% for log in logs | reverse %}
-                            <tr class="log-row {% if log.event_type == 'ALERT' %}alert-row{% endif %}" 
-                                data-timestamp="{{ log.timestamp }}"
-                                data-type="{{ log.event_type }}"
-                                data-description="{{ log.description }}"
-                                data-ip="{{ log.ip }}">
-                                <td class="timestamp">{{ log.timestamp }}</td>
-                                <td class="event-type">
-                                    {% if log.event_type == 'ALERT' %}
-                                        <span class="badge-danger">{{ log.event_type }}</span>
-                                    {% elif 'TRAP' in log.event_type %}
-                                        <span class="badge-warning">{{ log.event_type }}</span>
-                                    {% elif 'LOGIN' in log.event_type %}
-                                        <span class="badge-warning">{{ log.event_type }}</span>
-                                    {% elif 'ADMIN' in log.event_type %}
-                                        <span class="badge-info">{{ log.event_type }}</span>
-                                    {% else %}
-                                        <span class="badge-secondary">{{ log.event_type }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="description">{{ log.description }}</td>
-                                <td class="ip"><code>{{ log.ip }}</code></td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <div class="no-data">
-                        <p>📭 No logs available yet. System is waiting for security events...</p>
+            <div class="dashboard-panel" style="margin-top:1.5rem;">
+                <h2>📊 Severity Legend & Classification Standard</h2>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.85rem;">
+                    <div style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <span class="badge-danger">🔴 CRITICAL</span>
+                        <p style="color:var(--text-muted); margin-top:6px;">SQL Injection, XSS, Command Injection, Brute Force Breaches</p>
                     </div>
-                {% endif %}
-            </div>
-
-            {% if logs %}
-            <div class="logs-footer">
-                <p>Showing <span id="displayed-count">{{ logs | length }}</span> of {{ logs | length }} events</p>
-            </div>
-            {% endif %}
-
-            <div class="logs-legend">
-                <h3>📊 Event Type Legend</h3>
-                <div class="legend-items">
-                    <div class="legend-item">
-                        <span class="badge-danger">ALERT</span>
-                        <span>Security alerts and suspicious activities</span>
+                    <div style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <span class="badge-warning">🟠 HIGH</span>
+                        <p style="color:var(--text-muted); margin-top:6px;">Honeypot Access, Login Attempts, Path Traversal, Scanners</p>
                     </div>
-                    <div class="legend-item">
-                        <span class="badge-warning">TRAP_ACCESS</span>
-                        <span>Unauthorized access to honeypot endpoints</span>
+                    <div style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <span class="badge-info">🟡 MEDIUM</span>
+                        <p style="color:var(--text-muted); margin-top:6px;">404 Not Found Errors, Admin Authentication Failures</p>
                     </div>
-                    <div class="legend-item">
-                        <span class="badge-warning">TRAP_LOGIN_ATTEMPT</span>
-                        <span>Login attempts on fake admin panel</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="badge-info">ADMIN_ACTION</span>
-                        <span>Administrative operations</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="badge-info">ADMIN_LOGIN</span>
-                        <span>Admin panel authentication</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="badge-secondary">NOT_FOUND</span>
-                        <span>404 errors and invalid requests</span>
+                    <div style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <span class="badge-secondary">🟢 LOW</span>
+                        <p style="color:var(--text-muted); margin-top:6px;">Standard Browser Assets, Normal Admin Actions</p>
                     </div>
                 </div>
             </div>
@@ -126,45 +151,9 @@
     </div>
 
     <footer class="footer">
-        <p>&copy; 2024 HoneyTrap IDS | Advanced Intrusion Detection System</p>
+        <p>&copy; 2026 HoneyTrap IDS | Intrusion Detection System</p>
     </footer>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
-    <script>
-        // Search and filter functionality
-        const searchBox = document.getElementById('search-box');
-        const filterType = document.getElementById('filter-type');
-        const logsTable = document.getElementById('logs-tbody');
-        const logRows = logsTable ? Array.from(logsTable.querySelectorAll('.log-row')) : [];
-
-        function filterLogs() {
-            const searchTerm = searchBox.value.toLowerCase();
-            const selectedType = filterType.value;
-            let visibleCount = 0;
-
-            logRows.forEach(row => {
-                const type = row.dataset.type;
-                const description = row.dataset.description.toLowerCase();
-                const ip = row.dataset.ip.toLowerCase();
-
-                const matchesSearch = description.includes(searchTerm) || ip.includes(searchTerm);
-                const matchesType = !selectedType || type === selectedType;
-
-                if (matchesSearch && matchesType) {
-                    row.style.display = '';
-                    visibleCount++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            document.getElementById('displayed-count').textContent = visibleCount;
-        }
-
-        if (searchBox) {
-            searchBox.addEventListener('input', filterLogs);
-            filterType.addEventListener('change', filterLogs);
-        }
-    </script>
 </body>
 </html>

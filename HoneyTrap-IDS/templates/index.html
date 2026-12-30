@@ -3,15 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HoneyTrap IDS - Intrusion Detection System</title>
+    <title>HoneyTrap IDS - Next-Gen Intrusion Detection System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
-            <div class="navbar-brand">🍯 HoneyTrap IDS</div>
+            <div class="navbar-brand">
+                <span style="color:var(--primary-cyan);">🍯 HoneyTrap</span> IDS
+            </div>
             <ul class="nav-links">
-                <li><a href="/">Home</a></li>
+                <li><a href="/" class="active">Home</a></li>
                 <li><a href="/dashboard">Dashboard</a></li>
                 <li><a href="/logs">Logs</a></li>
                 <li><a href="/real-admin-login" class="admin-link">Admin Panel</a></li>
@@ -20,58 +22,79 @@
     </nav>
 
     <div class="container">
-        <div class="hero-section">
-            <h1>🍯 HoneyTrap IDS</h1>
-            <p class="subtitle">Advanced Intrusion Detection System with Deception Traps</p>
-            
-            <div class="alert-box">
-                <strong>⚠️ Active Alerts:</strong> <span class="alert-count">{{ alert_count }}</span>
+        <div style="margin: 4rem 0; text-align: center;">
+            <h1 style="font-family:var(--font-heading); font-size:2.8rem; margin-bottom:1rem; background: linear-gradient(135deg, #FFF 0%, #94A3B8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                🍯 HoneyTrap IDS
+            </h1>
+            <p style="font-size: 1.15rem; color: var(--text-muted); max-width: 680px; margin: 0 auto 2rem auto;">
+                Next-Gen Cyber Deception & Autonomous Intrusion Detection System equipped with MITRE ATT&CK Mapping, Cryptographic SHA-256 Hash Chaining, and Real-Time Threat Analytics.
+            </p>
+
+            <div style="display:inline-flex; align-items:center; gap:12px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.8rem 1.6rem; border-radius: 30px; margin-bottom: 2.5rem;">
+                <span class="pulse-dot" style="background-color:var(--danger-red);"></span>
+                <strong style="color:#FCA5A5;">Active Threat Alerts:</strong> <span class="alert-count" style="color:white; font-weight:bold; font-size:1.1rem;">{{ alert_count }}</span>
             </div>
 
-            <div class="features-grid">
-                <div class="feature-card">
-                    <h3>🕵️ Deception Traps</h3>
-                    <p>Honeypot endpoints designed to detect and log unauthorized access attempts.</p>
+            <!-- Features Grid -->
+            <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); text-align: left; margin-bottom: 3rem;">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">DECEPTION TRAPS</span>
+                        <span>🕵️</span>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Honeypot endpoints capturing credential theft, unauthorized file access, and API probes.</p>
                 </div>
-                <div class="feature-card">
-                    <h3>📊 Real-time Monitoring</h3>
-                    <p>Monitor suspicious activities and security events in real-time dashboard.</p>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">MITRE ATT&CK MAPPING</span>
+                        <span>🛡️</span>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Automatic classification of detected attack signatures to official MITRE techniques & tactics.</p>
                 </div>
-                <div class="feature-card">
-                    <h3>🔐 Security Alerts</h3>
-                    <p>Instant alerts for malicious activities with detailed logging and IP tracking.</p>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">SHA-256 AUDIT LOG</span>
+                        <span>🔒</span>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Cryptographically chained log records guaranteeing tamper-evident security audit trails.</p>
                 </div>
-                <div class="feature-card">
-                    <h3>📈 Advanced Analytics</h3>
-                    <p>Comprehensive logging system with export capabilities for analysis.</p>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">REAL-TIME MONITORING</span>
+                        <span>⚡</span>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Server-Sent Events (SSE) live feed pushing real-time threat notifications without page reloads.</p>
                 </div>
             </div>
 
-            <div class="cta-buttons">
-                <a href="/dashboard" class="btn btn-primary">View Dashboard</a>
-                <a href="/logs" class="btn btn-secondary">View Logs</a>
+            <div style="display:flex; justify-content:center; gap:16px;">
+                <a href="/dashboard" class="btn btn-primary" style="padding:0.8rem 1.8rem; font-size:1rem;">Explore Security Dashboard</a>
+                <a href="/logs" class="btn btn-secondary" style="padding:0.8rem 1.8rem; font-size:1rem;">View Audit Logs</a>
             </div>
+        </div>
 
-            <div class="info-section">
-                <h2>System Overview</h2>
-                <p>HoneyTrap IDS is an intrusion detection system that uses deception techniques to identify and track unauthorized access attempts. The system features multiple honeypot endpoints that capture malicious activities and log them for analysis.</p>
-                
-                <h3>Key Security Features:</h3>
-                <ul>
-                    <li>🎯 Multiple honeypot trap endpoints</li>
-                    <li>⏱️ Rate limiting (5 requests/minute per IP)</li>
-                    <li>📝 Comprehensive event logging</li>
-                    <li>🚨 Real-time alert notifications</li>
-                    <li>🔍 IP tracking and analysis</li>
-                    <li>💾 Persistent log storage (JSON + text)</li>
-                    <li>👨‍💼 Admin control panel with authentication</li>
-                </ul>
-            </div>
+        <div class="dashboard-panel">
+            <h2>System Overview</h2>
+            <p style="color:var(--text-muted); margin-bottom:1rem;">HoneyTrap IDS is an autonomous intrusion detection platform designed to detect, track, classify, and mitigate cyber threats using advanced deception techniques and multi-signature payload scanning.</p>
+
+            <h3 style="font-size:1rem; color:var(--primary-cyan); margin-bottom:0.8rem;">Key Architecture Capabilities:</h3>
+            <ul style="list-style: none; display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.8rem; color: var(--text-sub);">
+                <li>🎯 <strong>Multiple Honeypot Endpoints:</strong> Deception traps for admin logins, password files, and API endpoints.</li>
+                <li>🛡️ <strong>MITRE ATT&CK Engine:</strong> Maps attacks to T1190, T1059, T1110, T1083, T1595.</li>
+                <li>🔒 <strong>SHA-256 Block Chaining:</strong> Cryptographic verification guaranteeing log integrity.</li>
+                <li>🌐 <strong>Geo-IP Threat Intelligence:</strong> Automatic country, city, and ISP resolution.</li>
+                <li>⚡ <strong>Real-Time SSE Feeds:</strong> Live threat popups and stats auto-updates.</li>
+                <li>📄 <strong>PDF Report Generation:</strong> Executive PDF audit reports with 1-click download.</li>
+                <li>👨‍💼 <strong>Secure Admin Control Center:</strong> Password-protected panel with SQLite management.</li>
+            </ul>
         </div>
     </div>
 
     <footer class="footer">
-        <p>&copy; HoneyTrap IDS | Advanced Intrusion Detection System</p>
+        <p>&copy; 2026 HoneyTrap IDS | Intrusion Detection System</p>
     </footer>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>

@@ -60,19 +60,248 @@ function getStats() {
 /**
  * Update statistics display
  */
+function createTextElement(tagName, className, value) {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    element.textContent = value == null ? '' : String(value);
+    return element;
+}
+
+function showNoData(container, message) {
+    container.replaceChildren(createTextElement('p', 'no-data', message));
+}
+
 function updateStatistics(stats) {
-    // Update DOM elements if they exist
     const alertCount = document.querySelector('.alert-count');
     const totalCount = document.getElementById('total-count');
-    
-    if (alertCount) {
-        alertCount.textContent = stats.total_alerts;
+    const alertCountVal = document.getElementById('total-alerts-val');
+    const totalCountVal = document.getElementById('total-events-val');
+    const integrityBadge = document.getElementById('integrity-badge');
+    const topIpsContainer = document.getElementById('top-ips-container');
+    const topCountriesContainer = document.getElementById('top-countries-container');
+    const mitreSummaryContainer = document.getElementById('mitre-summary-container');
+
+    if (alertCount) alertCount.textContent = stats.total_alerts;
+    if (totalCount) totalCount.textContent = stats.total_events;
+    if (alertCountVal) alertCountVal.textContent = stats.total_alerts;
+    if (totalCountVal) totalCountVal.textContent = stats.total_events;
+
+    if (integrityBadge && stats.integrity_status) {
+        if (stats.integrity_status === 'VALID') {
+            integrityBadge.textContent = '🔒 SHA-256 VERIFIED';
+            integrityBadge.style.color = '#10b981';
+        } else {
+            integrityBadge.textContent = '🚨 CHAIN COMPROMISED';
+            integrityBadge.style.color = '#ef4444';
+        }
     }
-    
-    if (totalCount) {
-        totalCount.textContent = stats.total_events;
+
+    if (topIpsContainer && stats.top_ips) {
+        if (stats.top_ips.length === 0) {
+            showNoData(topIpsContainer, 'No attacker IPs recorded yet');
+        } else {
+            const list = createTextElement('ul', 'top-ips-list', '');
+            list.style.listStyle = 'none';
+            list.style.padding = '0';
+            stats.top_ips.forEach(item => {
+                const row = document.createElement('li');
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.padding = '0.5rem 0';
+                row.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+                const address = document.createElement('span');
+                address.appendChild(createTextElement('code', '', item.ip));
+                row.append(address, createTextElement('span', 'badge-warning', `${item.count} events`));
+                list.appendChild(row);
+            });
+            topIpsContainer.replaceChildren(list);
+        }
+    }
+
+    if (topCountriesContainer && stats.top_countries) {
+        if (stats.top_countries.length === 0) {
+            showNoData(topCountriesContainer, 'No Geo-IP data recorded yet');
+        } else {
+            const list = createTextElement('ul', 'top-countries-list', '');
+            list.style.listStyle = 'none';
+            list.style.padding = '0';
+            stats.top_countries.forEach(item => {
+                const row = document.createElement('li');
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.padding = '0.5rem 0';
+                row.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+                row.append(
+                    createTextElement('span', '', `🌐 ${item.country}`),
+                    createTextElement('span', 'badge-info', `${item.count} attacks`)
+                );
+                list.appendChild(row);
+            });
+            topCountriesContainer.replaceChildren(list);
+        }
+    }
+
+    if (mitreSummaryContainer && stats.mitre_summary) {
+        if (stats.mitre_summary.length === 0) {
+            showNoData(mitreSummaryContainer, 'No MITRE ATT&CK events mapped yet');
+        } else {
+            const table = createTextElement('table', 'logs-table', '');
+            const head = document.createElement('thead');
+            const headingRow = document.createElement('tr');
+            ['Technique ID', 'Technique Name', 'Tactic', 'Count'].forEach(label => {
+                headingRow.appendChild(createTextElement('th', '', label));
+            });
+            head.appendChild(headingRow);
+            const body = document.createElement('tbody');
+            stats.mitre_summary.forEach(item => {
+                const row = document.createElement('tr');
+                const idCell = document.createElement('td');
+                idCell.appendChild(createTextElement('code', '', item.id));
+                const nameCell = document.createElement('td');
+                nameCell.appendChild(createTextElement('strong', '', item.name));
+                const tacticCell = document.createElement('td');
+                tacticCell.appendChild(createTextElement('span', 'badge-info', item.tactic));
+                const countCell = document.createElement('td');
+                countCell.appendChild(createTextElement('span', 'badge-warning', item.count));
+                row.append(idCell, nameCell, tacticCell, countCell);
+                body.appendChild(row);
+            });
+            table.append(head, body);
+            mitreSummaryContainer.replaceChildren(table);
+        }
     }
 }
+
+/**
+ * Initialize Real-Time SSE Stream for live dashboard updates
+/**
+ * Prepend a dynamic log row when a new SSE intrusion event arrives
+ */
+function prependLogRow(data) {
+    const logsTbody = document.getElementById('logs-tbody');
+    if (logsTbody) {
+        const tr = document.createElement('tr');
+        const isCritical = data.severity === 'CRITICAL';
+        tr.className = `log-row ${isCritical ? 'alert-row' : ''}`;
+        tr.dataset.timestamp = data.timestamp || '';
+        tr.dataset.type = data.event_type || '';
+        tr.dataset.description = data.description || '';
+        tr.dataset.ip = data.ip || '';
+        tr.dataset.payload = data.payload || '';
+
+        let badgeClass = 'badge-secondary';
+        if (data.event_type === 'ALERT' || (data.event_type && data.event_type.startsWith('ALERT_'))) badgeClass = 'badge-danger';
+        else if (data.event_type && (data.event_type.includes('TRAP') || data.event_type.includes('LOGIN'))) badgeClass = 'badge-warning';
+        else if (data.event_type && data.event_type.includes('ADMIN')) badgeClass = 'badge-info';
+
+        let severityClass = 'badge-secondary';
+        let severityText = '🟢 LOW';
+        if (data.severity === 'CRITICAL') {
+            severityClass = 'badge-danger';
+            severityText = '🔴 CRITICAL';
+        } else if (data.severity === 'HIGH') {
+            severityClass = 'badge-warning';
+            severityText = '🟠 HIGH';
+        } else if (data.severity === 'MEDIUM') {
+            severityClass = 'badge-info';
+            severityText = '🟡 MEDIUM';
+        }
+
+        const appendCell = (className) => {
+            const cell = document.createElement('td');
+            if (className) cell.className = className;
+            tr.appendChild(cell);
+            return cell;
+        };
+        appendCell('timestamp').textContent = (data.timestamp || '').slice(0, 19);
+        appendCell('event-type').appendChild(createTextElement('span', badgeClass, data.event_type));
+        appendCell('').appendChild(createTextElement('span', severityClass, severityText));
+
+        const mitreCell = appendCell('');
+        mitreCell.append(createTextElement('code', '', data.mitre_id || 'T1595'), document.createTextNode(' '));
+        mitreCell.appendChild(createTextElement('small', '', `(${data.mitre_tactic || 'Recon'})`));
+
+        const ipCell = appendCell('ip');
+        ipCell.appendChild(createTextElement('code', '', data.ip));
+        ipCell.appendChild(document.createElement('br'));
+        ipCell.appendChild(createTextElement('small', '', `🌐 ${data.country || 'Local'}`));
+
+        const pathCell = appendCell('path');
+        pathCell.appendChild(createTextElement('code', '', `${data.method || 'GET'} ${data.url || '/'}`));
+
+        const descriptionCell = appendCell('description');
+        descriptionCell.appendChild(createTextElement('div', '', data.description));
+        if (data.payload) {
+            const payloadLine = createTextElement(
+                'div',
+                '',
+                `Payload: ${data.payload.slice(0, 70)}${data.payload.length > 70 ? '...' : ''}`
+            );
+            payloadLine.style.fontSize = '0.78rem';
+            payloadLine.style.color = 'var(--primary-cyan)';
+            payloadLine.style.marginTop = '3px';
+            const payloadCode = createTextElement('code', '', payloadLine.textContent);
+            payloadLine.replaceChildren(payloadCode);
+            descriptionCell.appendChild(payloadLine);
+        }
+        logsTbody.insertBefore(tr, logsTbody.firstChild);
+    }
+}
+
+/**
+ * Initialize Real-Time SSE Stream for live dashboard updates
+ */
+function initRealtimeStream() {
+    if (typeof(EventSource) !== "undefined") {
+        const source = new EventSource("/api/stream-alerts");
+        
+        source.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                console.log('⚡ Live SSE Intrusion Event Received:', data);
+                
+                // Show live toast for High/Critical threats
+                if (data.severity === 'HIGH' || data.severity === 'CRITICAL') {
+                    showNotification(`🚨 [${data.severity}] ${data.event_type} detected from ${data.ip} (${data.mitre_id || 'T1595'})`, 'error', 5000);
+                }
+                
+                // Prepend to active logs table if viewing logs
+                prependLogRow(data);
+
+                // Refresh statistics
+                getStats();
+            } catch(e) {
+                console.error('Error parsing SSE event:', e);
+            }
+        };
+        
+        source.onerror = function(err) {
+            console.warn('SSE Stream Reconnecting...');
+        };
+    }
+}
+
+/**
+ * Initialize page
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    highlightAlerts();
+    getStats();
+    initRealtimeStream();
+    
+    const searchBox = document.getElementById('search-box');
+    const filterType = document.getElementById('filter-type');
+    const clearLogsButton = document.getElementById('clear-logs-button');
+    
+    if (searchBox && filterType) {
+        setupLogFiltering();
+    }
+    if (clearLogsButton) {
+        clearLogsButton.addEventListener('click', clearLogs);
+    }
+
+    console.log('🍯 HoneyTrap IDS - Page initialized at', new Date().toISOString());
+});
 
 /**
  * Copy text to clipboard
@@ -119,7 +348,8 @@ function clearLogs() {
         fetch('/api/clear-logs', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
             }
         })
         .then(response => response.json())
@@ -137,28 +367,6 @@ function clearLogs() {
         });
     }
 }
-
-/**
- * Initialize page
- */
-document.addEventListener('DOMContentLoaded', function() {
-    // Highlight alert rows
-    highlightAlerts();
-    
-    // Get initial statistics
-    getStats();
-    
-    // Set up log search and filter if on logs page
-    const searchBox = document.getElementById('search-box');
-    const filterType = document.getElementById('filter-type');
-    
-    if (searchBox && filterType) {
-        setupLogFiltering();
-    }
-    
-    // Log page view
-    console.log('🍯 HoneyTrap IDS - Page loaded at', new Date().toISOString());
-});
 
 /**
  * Set up log filtering functionality
@@ -182,11 +390,13 @@ function setupLogFiltering() {
             const description = (row.dataset.description || '').toLowerCase();
             const ip = (row.dataset.ip || '').toLowerCase();
             const timestamp = (row.dataset.timestamp || '').toLowerCase();
+            const payload = (row.dataset.payload || '').toLowerCase();
             
             const matchesSearch = 
                 description.includes(searchTerm) || 
                 ip.includes(searchTerm) || 
-                timestamp.includes(searchTerm);
+                timestamp.includes(searchTerm) ||
+                payload.includes(searchTerm);
             
             const matchesType = !selectedType || type === selectedType;
             

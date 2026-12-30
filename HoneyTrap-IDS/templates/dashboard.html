@@ -9,46 +9,117 @@
 <body>
     <nav class="navbar">
         <div class="container">
-            <div class="navbar-brand">🍯 HoneyTrap IDS</div>
+            <div class="navbar-brand">
+                <span style="color:var(--primary-cyan);">🍯 HoneyTrap</span> IDS
+            </div>
             <ul class="nav-links">
                 <li><a href="/">Home</a></li>
                 <li><a href="/dashboard" class="active">Dashboard</a></li>
                 <li><a href="/logs">Logs</a></li>
                 <li><a href="/real-admin-login" class="admin-link">Admin Panel</a></li>
+                <li><a href="/api/export-pdf" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:13px;">📄 PDF Report</a></li>
             </ul>
         </div>
     </nav>
 
     <div class="container">
-        <div class="dashboard-section">
-            <h1>📊 Dashboard</h1>
-            
-            <div class="stats-grid">
-                <div class="stat-card alert-card">
-                    <div class="stat-number">{{ total_alerts }}</div>
-                    <div class="stat-label">🚨 Total Alerts</div>
-                    <div class="stat-description">Security events detected</div>
+        <div class="dashboard-section" style="margin-top: 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1.5rem;">
+                <div>
+                    <h1 style="font-family:var(--font-heading); font-size:1.8rem;">📊 Security Operations Dashboard</h1>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Real-Time Threat Intelligence & Autonomous Deception Analytics</p>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-number">{{ total_events }}</div>
-                    <div class="stat-label">📝 Total Events</div>
-                    <div class="stat-description">Logged activities</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">{% if total_events > 0 %}{{ (total_alerts / total_events * 100) | round(1) }}%{% else %}0%{% endif %}</div>
-                    <div class="stat-label">⚠️ Alert Rate</div>
-                    <div class="stat-description">Suspicious activity ratio</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number" id="system-status">🟢 ACTIVE</div>
-                    <div class="stat-label">🔍 System Status</div>
-                    <div class="stat-description">Monitoring enabled</div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <span style="background:rgba(16, 185, 129, 0.15); color:var(--success-green); border:1px solid rgba(16, 185, 129, 0.3); padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px;">
+                        <span class="pulse-dot"></span> LIVE SSE MONITORING
+                    </span>
+                    <a href="/api/export-pdf" class="btn btn-success" style="font-size:13px;">📥 Export PDF Report</a>
                 </div>
             </div>
 
+            <!-- Metric Cards -->
+            <div class="stats-grid">
+                <div class="stat-card alert-card">
+                    <div class="stat-header">
+                        <span class="stat-label">TOTAL THREATS</span>
+                        <span>🚨</span>
+                    </div>
+                    <div class="stat-number" id="total-alerts-val">{{ total_alerts }}</div>
+                    <div class="stat-trend danger-mon">↑ Active Monitoring</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">SHA-256 STATUS</span>
+                        <span>🛡️</span>
+                    </div>
+                    <div class="stat-number" id="integrity-badge" style="font-size: 1.4rem; color: var(--success-green);">VERIFIED</div>
+                    <div class="stat-trend active-mon">✓ Chain Integrity Protected</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">LIVE MONITORING</span>
+                        <span>⚡</span>
+                    </div>
+                    <div class="stat-number" style="font-size: 1.4rem; color: var(--primary-cyan);">ACTIVE</div>
+                    <div class="stat-trend info-mon">● SSE Stream Connected</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">DATABASE STORAGE</span>
+                        <span>💾</span>
+                    </div>
+                    <div class="stat-number" style="font-size: 1.4rem; color: var(--text-bright);">SQLITE</div>
+                    <div class="stat-trend active-mon">✓ honeytrap.db Chained</div>
+                </div>
+            </div>
+
+            <!-- Security Detection & Deception Workflow Pipeline Component -->
+            <div class="pipeline-section">
+                <div class="pipeline-title">
+                    <span>⚡ Autonomous Security & Deception Pipeline</span>
+                </div>
+                <div class="pipeline-grid">
+                    <div class="pipeline-step">
+                        <div class="step-icon">🌐</div>
+                        <div class="step-name">1. Attack Request</div>
+                        <div class="step-desc">Captures HTTP Request Metadata</div>
+                    </div>
+                    <div class="pipeline-step">
+                        <div class="step-icon">🔍</div>
+                        <div class="step-name">2. Detection Engine</div>
+                        <div class="step-desc">SQLi / XSS / Cmd Signature Scan</div>
+                    </div>
+                    <div class="pipeline-step">
+                        <div class="step-icon">🛡️</div>
+                        <div class="step-name">3. MITRE Classification</div>
+                        <div class="step-desc">Technique & Tactic Assignment</div>
+                    </div>
+                    <div class="pipeline-step">
+                        <div class="step-icon">🔗</div>
+                        <div class="step-name">4. SHA-256 Chaining</div>
+                        <div class="step-desc">Tamper-Proof Audit Logging</div>
+                    </div>
+                    <div class="pipeline-step">
+                        <div class="step-icon">🚨</div>
+                        <div class="step-name">5. Real-Time Alert</div>
+                        <div class="step-desc">Telegram / SSE Live Stream</div>
+                    </div>
+                    <div class="pipeline-step">
+                        <div class="step-icon">📊</div>
+                        <div class="step-name">6. Dashboard Feed</div>
+                        <div class="step-desc">SOC Metrics & Live Update</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Grid -->
             <div class="dashboard-content">
+                <!-- Left Panel: Recent Events -->
                 <div class="dashboard-panel">
-                    <h2>📋 Recent Logs</h2>
+                    <h2>📋 Recent Intrusion Event Log</h2>
                     <div class="logs-table-container">
                         {% if recent_logs %}
                             <table class="logs-table">
@@ -56,14 +127,15 @@
                                     <tr>
                                         <th>Timestamp</th>
                                         <th>Event Type</th>
-                                        <th>Description</th>
-                                        <th>IP Address</th>
+                                        <th>Severity</th>
+                                        <th>MITRE ID</th>
+                                        <th>IP & Location</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {% for log in recent_logs | reverse %}
-                                    <tr class="{% if log.event_type == 'ALERT' %}alert-row{% endif %}">
-                                        <td class="timestamp">{{ log.timestamp }}</td>
+                                    <tr class="{% if log.severity == 'CRITICAL' %}alert-row{% endif %}">
+                                        <td class="timestamp">{{ log.timestamp[:19] }}</td>
                                         <td class="event-type">
                                             {% if log.event_type == 'ALERT' %}
                                                 <span class="badge-danger">{{ log.event_type }}</span>
@@ -73,70 +145,82 @@
                                                 <span class="badge-info">{{ log.event_type }}</span>
                                             {% endif %}
                                         </td>
-                                        <td class="description">{{ log.description }}</td>
-                                        <td class="ip"><code>{{ log.ip }}</code></td>
+                                        <td>
+                                            {% if log.severity == 'CRITICAL' %}
+                                                <span class="badge-danger">🔴 CRITICAL</span>
+                                            {% elif log.severity == 'HIGH' %}
+                                                <span class="badge-warning">🟠 HIGH</span>
+                                            {% elif log.severity == 'MEDIUM' %}
+                                                <span class="badge-info">🟡 MEDIUM</span>
+                                            {% else %}
+                                                <span class="badge-secondary">🟢 LOW</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><code>{{ log.mitre_id or 'T1595' }}</code></td>
+                                        <td class="ip"><code>{{ log.ip }}</code> <small style="color:var(--text-muted);">({{ log.country or 'Local' }})</small></td>
                                     </tr>
                                     {% endfor %}
                                 </tbody>
                             </table>
                         {% else %}
-                            <p class="no-data">No logs available yet</p>
+                            <p class="no-data">No intrusion logs recorded yet</p>
                         {% endif %}
                     </div>
-                    <div class="panel-footer">
+                    <div class="panel-footer" style="margin-top: 1rem;">
                         <a href="/logs" class="btn btn-secondary">View All Logs</a>
                     </div>
                 </div>
 
+                <!-- Right Panel: Top Attacker IPs & Geo-IP -->
                 <div class="dashboard-panel">
-                    <h2>🍯 Active Honeypot Endpoints</h2>
-                    <div class="honeypot-info">
-                        <div class="honeypot-item">
-                            <div class="honeypot-url">/admin-panel</div>
-                            <p class="honeypot-desc">Fake admin login page - captures credential theft attempts</p>
-                        </div>
-                        <div class="honeypot-item">
-                            <div class="honeypot-url">/backup/passwords.txt</div>
-                            <p class="honeypot-desc">Fake password file - detects unauthorized file access</p>
-                        </div>
-                        <div class="honeypot-item">
-                            <div class="honeypot-url">/api/secure-data</div>
-                            <p class="honeypot-desc">Fake API endpoint - identifies API exploitation attempts</p>
-                        </div>
+                    <h2>🎯 Top Attacker IPs</h2>
+                    <div id="top-ips-container" class="honeypot-info">
+                        <p class="no-data">Loading attack analytics...</p>
+                    </div>
+
+                    <h2 style="margin-top: 1.5rem;">🌍 Top Attacker Countries</h2>
+                    <div id="top-countries-container" class="honeypot-info">
+                        <p class="no-data">Loading Geo-IP analytics...</p>
                     </div>
                 </div>
             </div>
 
+            <!-- MITRE ATT&CK Panel -->
             <div class="dashboard-panel">
-                <h2>⚙️ System Information</h2>
-                <div class="system-info">
-                    <div class="info-item">
-                        <strong>Status:</strong> <span class="status-active">🟢 Online</span>
+                <h2>🛡️ MITRE ATT&CK Threat Taxonomy Mapping</h2>
+                <div id="mitre-summary-container" class="logs-table-container">
+                    <p class="no-data">Loading MITRE ATT&CK data...</p>
+                </div>
+            </div>
+
+            <!-- Honeypot Deception Status -->
+            <div class="dashboard-panel">
+                <h2>🍯 Active Deception Traps Status</h2>
+                <div class="honeypot-info" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
+                    <div class="honeypot-item" style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <div style="font-weight:bold; color:var(--warning-yellow);">/admin-panel</div>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Fake Admin Panel - Credential Harvesting Trap</p>
                     </div>
-                    <div class="info-item">
-                        <strong>Monitoring:</strong> <span>Active IDS Running</span>
+                    <div class="honeypot-item" style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <div style="font-weight:bold; color:var(--warning-yellow);">/backup/passwords.txt</div>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Fake Password File - Information Leak Probe Trap</p>
                     </div>
-                    <div class="info-item">
-                        <strong>Rate Limit:</strong> <span>5 requests/minute per IP</span>
-                    </div>
-                    <div class="info-item">
-                        <strong>Logging:</strong> <span>JSON + Text File Storage</span>
+                    <div class="honeypot-item" style="background:rgba(15,23,42,0.6); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-glass);">
+                        <div style="font-weight:bold; color:var(--warning-yellow);">/api/secure-data</div>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Fake API Route - Unauthorized API Exploitation Trap</p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Live Toast Container -->
+    <div id="toast-container" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;"></div>
+
     <footer class="footer">
-        <p>&copy; 2024 HoneyTrap IDS | Advanced Intrusion Detection System</p>
+        <p>&copy; 2026 HoneyTrap IDS | Intrusion Detection System</p>
     </footer>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
-    <script>
-        // Auto-refresh dashboard every 30 seconds
-        setInterval(function() {
-            location.reload();
-        }, 30000);
-    </script>
 </body>
 </html>

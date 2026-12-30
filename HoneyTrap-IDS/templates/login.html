@@ -6,42 +6,32 @@
     <title>{% if page_title %}{{ page_title }}{% else %}Admin Login{% endif %} - HoneyTrap IDS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="login-page">
-    <div class="login-container">
+<body>
+    <div class="login-container" style="margin-top: 5rem;">
         <div class="login-box">
             <div class="login-header">
-                <h2>{% if page_title %}{{ page_title }}{% else %}Admin Panel{% endif %}</h2>
-                <p class="login-subtitle">Secure Access Required</p>
+                <h2>{% if page_title %}{{ page_title }}{% else %}Admin Control Panel{% endif %}</h2>
+                <p class="login-subtitle" style="color:var(--text-muted);">Secure Management Authentication</p>
             </div>
 
             <form action="/admin-panel-submit" method="POST" class="login-form">
                 <div class="form-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" name="username" required placeholder="Enter username" autofocus>
+                    <label for="username">Username / Administrator ID</label>
+                    <input type="text" id="username" name="username" required placeholder="Enter username" autofocus autocomplete="off">
                 </div>
 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                    <input type="password" id="password" name="password" required placeholder="Enter password" autocomplete="off">
                 </div>
 
-                <div class="form-group checkbox">
-                    <input type="checkbox" id="remember" name="remember">
-                    <label for="remember">Remember me</label>
-                </div>
-
-                <button type="submit" class="btn btn-primary login-btn">Sign In</button>
+                <button type="submit" class="btn btn-primary login-btn" style="width:100%; justify-content:center; margin-top:1rem;">Authenticate</button>
             </form>
 
-            <div class="login-footer">
-                <p>Unauthorized access is prohibited. All attempts are logged.</p>
-                <p class="warning-text">⚠️ This is a honeypot trap - your credentials are being recorded</p>
+            <div style="text-align:center; margin-top:1.5rem; font-size:0.8rem; color:var(--text-muted);">
+                <p>Restricted Management Interface. Authorized Access Only.</p>
+                <p style="color:var(--warning-orange); margin-top:0.4rem;">🔒 Authentication attempts are logged and monitored</p>
             </div>
-        </div>
-
-        <div class="honeypot-notice">
-            🍯 <strong>HoneyTrap IDS</strong><br>
-            Intrusion Detection System
         </div>
     </div>
 

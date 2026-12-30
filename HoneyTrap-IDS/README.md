@@ -157,8 +157,8 @@ Alerts are automatically generated and stored in two locations:
 
 ### Authentication
 
-- **Admin Password:** `admin123` (configurable in app.py)
-- **Protection Method:** Session-based authentication
+- **Admin Password:** Configured as a Werkzeug password hash in `ADMIN_PASSWORD_HASH`; there is no default credential.
+- **Protection Method:** Hashed password verification and session-based authentication
 - **Login Route:** `/real-admin-login`
 
 ## 🎨 Frontend
@@ -252,8 +252,18 @@ python app.py
 ### Administrator Login
 
 - **Username Field:** Any value (not validated)
-- **Password:** `admin123`
+- **Password:** The administrator password used to create `ADMIN_PASSWORD_HASH`
 - **Login URL:** http://localhost:5000/real-admin-login
+
+The application refuses to start unless `SECRET_KEY` and `ADMIN_PASSWORD_HASH` are configured. Generate values before starting it:
+
+```powershell
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:ADMIN_PASSWORD_HASH = python -c "from getpass import getpass; from werkzeug.security import generate_password_hash; print(generate_password_hash(getpass()))"
+python app.py
+```
+
+Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` by default. For local HTTP-only development, `SESSION_COOKIE_SECURE=false` may be set explicitly; do not use that setting for network deployments.
 
 ## 📈 Usage Guide
 
@@ -272,7 +282,7 @@ python app.py
 
 3. **Admin Management**
    - Access `/real-admin-login`
-   - Enter password: `admin123`
+   - Enter the password corresponding to the configured password hash
    - View all logs
    - Export as CSV for external analysis
    - Clear logs if needed
@@ -347,29 +357,22 @@ done
 
 ## ⚙️ Configuration
 
-### Customizable Settings (in app.py)
+### Runtime Environment
 
-```python
-# Admin password
-ADMIN_PASSWORD = 'admin123'
+`SECRET_KEY` and `ADMIN_PASSWORD_HASH` are required. The server exits at startup if either is missing or invalid.
 
-# Log files
-LOGS_FILE = 'logs.json'
-ALERTS_FILE = 'alerts.log'
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///honeytrap.db` | SQLAlchemy database URI |
+| `SESSION_COOKIE_SECURE` | `true` | Require HTTPS for session cookies |
+| `MAX_CONTENT_LENGTH` | `1048576` | Maximum request body size in bytes |
+| `TRUSTED_PROXY_CIDRS` | empty | Comma-separated trusted proxy networks |
+| `HOST` | `127.0.0.1` | Address used by the development server |
+| `FLASK_DEBUG` | `false` | Development debugger toggle; keep disabled outside local development |
 
-# Rate limiting
-RATE_LIMIT_THRESHOLD = 5      # requests per minute
-RATE_LIMIT_WINDOW = 60         # seconds
-```
+The application still sets `ALERTS_FILE`, `RATE_LIMIT_THRESHOLD`, and `RATE_LIMIT_WINDOW` as constants in `app.py`.
 
-### Environment Variables
-
-To use environment variables for security:
-
-```python
-import os
-ADMIN_PASSWORD = os.getenv('HONEYTRAP_PASSWORD', 'admin123')
-```
+Create the password hash with `werkzeug.security.generate_password_hash` and store only the resulting hash in `ADMIN_PASSWORD_HASH`. Do not commit the signing key, password, or hash to source control. Configure `TRUSTED_PROXY_CIDRS` only with networks belonging to proxies under your control; forwarded client-IP headers are ignored from all other peers.
 
 ## 🧪 Testing Scenarios
 
@@ -528,6 +531,6 @@ For issues, suggestions, or improvements, refer to the application logs and erro
 🍯 **HoneyTrap IDS** - *Catch the Attackers Before They Know They're Caught*
 
 **Version:** 1.0
-**Last Updated:** April 2024
+**Last Updated:** April 2026
 **Python Version:** 3.7+
 **Flask Version:** 2.3.3+
