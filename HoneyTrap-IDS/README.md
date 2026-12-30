@@ -363,7 +363,7 @@ done
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///honeytrap.db` | SQLAlchemy database URI |
+| `DATABASE_URL` | `sqlite:///honeytrap.db` locally | SQLAlchemy URI; Vercel SQLite uses `/tmp/honeytrap-ids/honeytrap.db` |
 | `SESSION_COOKIE_SECURE` | `true` | Require HTTPS for session cookies |
 | `MAX_CONTENT_LENGTH` | `1048576` | Maximum request body size in bytes |
 | `TRUSTED_PROXY_CIDRS` | empty | Comma-separated trusted proxy networks |
@@ -373,6 +373,8 @@ done
 The application still sets `ALERTS_FILE`, `RATE_LIMIT_THRESHOLD`, and `RATE_LIMIT_WINDOW` as constants in `app.py`.
 
 Create the password hash with `werkzeug.security.generate_password_hash` and store only the resulting hash in `ADMIN_PASSWORD_HASH`. Do not commit the signing key, password, or hash to source control. Configure `TRUSTED_PROXY_CIDRS` only with networks belonging to proxies under your control; forwarded client-IP headers are ignored from all other peers.
+
+When using SQLite on Vercel, the database is written under `/tmp/honeytrap-ids` because the deployed application directory is read-only. The `alerts.log` file is also stored there. Vercel's `/tmp` storage is temporary and can be cleared between executions or deployments; SQLite data and alerts stored there are **not durable**. Use a persistent database and external log storage when durable production records are required.
 
 ## 🧪 Testing Scenarios
 

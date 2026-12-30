@@ -24,7 +24,26 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 
-app = Flask(__name__)
+
+def _storage_configuration():
+    """Return local or Vercel-writable storage paths before Flask initializes SQLAlchemy."""
+    if os.environ.get('VERCEL'):
+        instance_path = '/tmp/honeytrap-ids'
+        os.makedirs(instance_path, exist_ok=True)
+        database_uri = os.getenv('DATABASE_URL')
+        if not database_uri or database_uri.lower().startswith('sqlite'):
+            database_uri = 'sqlite:////tmp/honeytrap-ids/honeytrap.db'
+        return (
+            instance_path,
+            database_uri,
+            '/tmp/honeytrap-ids/alerts.log'
+        )
+    return None, os.getenv('DATABASE_URL', 'sqlite:///honeytrap.db'), 'alerts.log'
+
+
+INSTANCE_PATH, DATABASE_URI, ALERTS_FILE = _storage_configuration()
+IS_VERCEL = bool(INSTANCE_PATH)
+app = Flask(__name__, instance_path=INSTANCE_PATH)
 
 
 def validate_security_config(secret_key, admin_password_hash):
@@ -60,7 +79,7 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 ADMIN_PASSWORD_HASH = os.getenv('ADMIN_PASSWORD_HASH')
 validate_security_config(SECRET_KEY, ADMIN_PASSWORD_HASH)
 app.secret_key = SECRET_KEY
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///honeytrap.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URI
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SECURE'] = _environment_bool('SESSION_COOKIE_SECURE', True)
@@ -85,7 +104,6 @@ db = SQLAlchemy(app)
 GENESIS_HASH = "0" * 64
 
 # Configuration
-ALERTS_FILE = 'alerts.log'
 RATE_LIMIT_THRESHOLD = 5  # requests per minute
 RATE_LIMIT_WINDOW = 60  # seconds
 
@@ -1232,11 +1250,9 @@ def not_found(error):
 
 def migrate_database_schema():
     """Safely migrate SQLite database schema to support Version 3 columns, preserving existing records."""
-    possible_paths = [
-        os.path.join(app.instance_path, 'honeytrap.db'),
-        'instance/honeytrap.db',
-        'honeytrap.db'
-    ]
+    possible_paths = [os.path.join(app.instance_path, 'honeytrap.db')]
+    if not IS_VERCEL:
+        possible_paths.extend(['instance/honeytrap.db', 'honeytrap.db'])
     
     target_path = None
     for p in possible_paths:
@@ -1323,10 +1339,6 @@ def update_legacy_classifications():
 def init_app():
     """Initialize database tables, auto-migrate schema if needed, and load legacy logs.json if present."""
     with app.app_context():
-        try:
-            os.makedirs(app.instance_path, exist_ok=True)
-        except Exception:
-            pass
         migrate_database_schema()
         db.create_all()
         update_legacy_classifications()

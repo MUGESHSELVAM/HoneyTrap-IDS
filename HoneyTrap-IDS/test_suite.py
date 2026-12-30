@@ -10,6 +10,7 @@ import re
 import queue
 import threading
 import time
+from unittest.mock import patch
 from werkzeug.security import generate_password_hash
 
 TEST_ADMIN_PASSWORD = 'test-admin-password-only'
@@ -23,7 +24,8 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from app import (
     app, db, LogEntry, ADMIN_PASSWORD_HASH, rate_limit_tracker,
     count_threat_alerts, get_admin_data, duplicate_log_tracker,
-    validate_security_config, get_client_ip, broadcast_sse_event, sse_subscribers
+    validate_security_config, get_client_ip, broadcast_sse_event, sse_subscribers,
+    _storage_configuration
 )
 
 class HoneyTrapIDSTestCase(unittest.TestCase):
@@ -48,6 +50,33 @@ class HoneyTrapIDSTestCase(unittest.TestCase):
         match = re.search(rb'<input type="hidden" name="csrf_token" value="([^"]+)"', response.data)
         self.assertIsNotNone(match, 'Admin login form must contain a CSRF token')
         return match.group(1).decode('ascii')
+
+    def test_15_local_and_vercel_database_paths(self):
+        """Use the existing local SQLite URI and a writable, temporary Vercel SQLite path."""
+        with patch.dict(os.environ, {}, clear=True):
+            instance_path, database_uri, alerts_file = _storage_configuration()
+        self.assertIsNone(instance_path)
+        self.assertEqual(database_uri, 'sqlite:///honeytrap.db')
+        self.assertEqual(alerts_file, 'alerts.log')
+
+        with patch.dict(os.environ, {
+            'VERCEL': '1',
+            'DATABASE_URL': 'sqlite:///deployment-read-only.db'
+        }, clear=True):
+            with patch('app.os.makedirs') as make_directory:
+                instance_path, database_uri, alerts_file = _storage_configuration()
+        self.assertEqual(instance_path, '/tmp/honeytrap-ids')
+        self.assertEqual(database_uri, 'sqlite:////tmp/honeytrap-ids/honeytrap.db')
+        self.assertEqual(alerts_file, '/tmp/honeytrap-ids/alerts.log')
+        make_directory.assert_called_once_with('/tmp/honeytrap-ids', exist_ok=True)
+
+        with patch.dict(os.environ, {
+            'VERCEL': '1',
+            'DATABASE_URL': 'postgresql://db.example/app'
+        }, clear=True):
+            with patch('app.os.makedirs'):
+                _, database_uri, _ = _storage_configuration()
+        self.assertEqual(database_uri, 'postgresql://db.example/app')
 
     def test_01_app_startup_and_footer_branding_2026(self):
         """Test landing page, dashboard, and logs page load successfully and display © 2026 footer."""
